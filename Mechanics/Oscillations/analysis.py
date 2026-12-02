@@ -2,23 +2,102 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.signal import find_peaks
-df = pd.read_csv('data/undamped_natural_freq_py.csv', sep=';', decimal=',')
-omegas = []
+from scipy.stats import linregress
+
+# FIRST ASSIGNMENT - UNDAMPED OSCILLATIONS
+
+# FINDING OMEGA
+
+
+undamped_runs = pd.read_csv('data/undamped_natural_freq_py.csv', sep=';', decimal=',')
+undamped_omegas = []
 for r in range(1,7):
-    run = df[[f't_{r}',f'theta1_{r}']].dropna()
+    run = undamped_runs[[f't_{r}',f'theta1_{r}']].dropna()
     t = run[f't_{r}'].to_numpy()
     theta = run[f'theta1_{r}'].to_numpy()
     peaks, _ = find_peaks(theta, prominence=0.1)
     delta_t = np.diff(t[peaks])
     mean_t = np.mean(delta_t)
     omega = 2 * np.pi / mean_t
-    omegas.append(omega)
-    if r == 4:
+    undamped_omegas.append(omega)
+
+    # SHOWING LINEAR DAMPING
+    
+    if r == 8:
         plt.figure(figsize=(10,5))
         plt.plot(run[f't_{r}'],run[f'theta1_{r}'], 'b-')
         plt.plot(t[peaks], theta[peaks], 'ro-')
         plt.grid(True)
         plt.show()
     
+print("Mean omega:", np.mean(undamped_omegas))
+print("Standard deviation in omega:", np.std(undamped_omegas, ddof=1))
 
-print("Angular frequency for runs:", omegas)
+# SECOND ASSIGNMENT - DAMPED OSCILLATIONS
+
+damped_runs = pd.read_csv('data/damped_natural_freq_py.csv', sep=';', decimal=',')
+damped_gammas = []
+for r in range(1,7):
+    run = damped_runs[[f't_{r}',f'theta1_{r}']].dropna()
+    t = run[f't_{r}'].to_numpy()
+    theta = run[f'theta1_{r}'].to_numpy()
+    peaks, _ = find_peaks(theta, prominence=0.1)
+    ln_theta_peaks = np.log(theta[peaks])
+    res = linregress(t[peaks], ln_theta_peaks)
+    gamma = -res.slope
+    damped_gammas.append(gamma)
+    fit_line = res.slope * t[peaks] + res.intercept
+
+    # (SUPPOSEDLY) SHOWING EXPONENTIAL DAMPING - SEMILOG PLOT, SHOULD BE LINEAR
+    
+    if r == 8:
+        plt.figure(figsize=(10,5))
+        plt.plot(t[peaks], ln_theta_peaks, 'bo')
+        plt.plot(t[peaks], fit_line, 'r--')
+        plt.grid(True)
+        plt.show()
+
+print("Mean gamma:", np.mean(damped_gammas))
+print("Standard deviation in gamma:", np.std(damped_gammas, ddof=1))
+
+# THIRD ASSIGNMENT - DRIVEN OSCILLATIONS
+
+# PLOT ANY RUN
+
+run_number = 40
+driven_runs = pd.read_csv('data/driven_freq_combined_py.csv', sep=';', decimal=',')
+sample_run = driven_runs[[f't_{run_number}', f'theta1_{run_number}', f'theta2_{run_number}']].dropna()
+
+plt.figure(figsize=(10, 5))
+plt.plot(sample_run[f't_{run_number}'], sample_run[f'theta1_{run_number}'], 'r-', label='theta1')
+plt.plot(sample_run[f't_{run_number}'], sample_run[f'theta2_{run_number}'], 'b-', label='theta2')
+plt.axvline(8, color='k', linestyle='--')
+plt.grid(True)
+plt.legend()
+plt.show()
+
+# CALCULATING FINAL VALUES
+omega_ds = []
+amps = []
+phases = []
+for r in range(1, 52):
+    run = driven_runs[[f't_{r}', f'theta1_{r}', f'theta2_{r}']].dropna()
+    t = np.array(run[f't_{r}'])
+    theta1 = np.array(run[f'theta1_{r}'])
+    theta2 = np.array(run[f'theta2_{r}'])
+    mask = t >= 10
+    t_steady = t[mask]
+    theta1_steady = theta1[mask]
+    theta2_steady = theta2[mask]
+    th2_peaks, _ = find_peaks(theta2_steady, prominence=0.3)
+    omega_d = 2 * np.pi / np.mean(np.diff(t_steady[th2_peaks]))
+    
+    th1_peaks, _ = find_peaks(theta1_steady, prominence=0.3)
+    th1_nadirs, _ = find_peaks(-theta1_steady, prominence=0.3)
+    amp = (np.mean(theta1_steady[th1_peaks]) - np.mean(theta1_steady[th1_nadirs])) / 2
+
+    t1 = t_steady[th1_peaks]
+    t2 = t_steady[th2_peaks]
+    phase1 = np.mean((t1 * omega_d) % (2 * np.pi))
+    phase2 = np.mean((t2 * omega_d) % (2 * np.pi))
+    phi = (phase1 - phase2) % (2 * np.pi)
