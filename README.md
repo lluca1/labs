@@ -1,2 +1,2 @@
 # labs
-data processing scripts for Lab Skills course
+data processing scripts for Physics Lab Skills and Mechanics & Relativity courses
