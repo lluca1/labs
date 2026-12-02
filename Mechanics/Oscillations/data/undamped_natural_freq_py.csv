@@ -1,4 +1,4 @@
-﻿Time (s) Run #1;Angle, Ch 1+2 (rad) Run #1;Time (s) Run #2;Angle, Ch 1+2 (rad) Run #2;Time (s) Run #3;Angle, Ch 1+2 (rad) Run #3;Time (s) Run #4;Angle, Ch 1+2 (rad) Run #4;Time (s) Run #5;Angle, Ch 1+2 (rad) Run #5;Time (s) Run #6;Angle, Ch 1+2 (rad) Run #6
+﻿t_1;theta1_1;t_2;theta1_2;t_3;theta1_3;t_4;theta1_4;t_5;theta1_5;t_6;theta1_6
 0,000;0,000;0,000;0,000;0,000;0,000;0,000;0,000;0,000;0,000;0,000;0,000
 0,050;0,000;0,050;0,000;0,050;0,000;0,050;0,000;0,050;0,000;0,050;0,000
 0,100;0,000;0,100;0,000;0,100;0,000;0,100;0,000;0,100;0,000;0,100;0,000
