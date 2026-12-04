@@ -129,7 +129,6 @@ for folder in (out_a1, out_a2, out_a3):
 
 
 def write_results(folder, lines):
-    """Write a list of text lines to report_results.txt in the given folder."""
     with open(os.path.join(folder, 'report_results.txt'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
 
@@ -138,9 +137,6 @@ def write_results(folder, lines):
 # RESULTS SAVED TO TEXT FILES
 # =============================================================================
 
-# Assignment 1: natural frequency (mean of 6 runs +/- standard error),
-# and the period between successive peaks per run
-# (shows whether the frequency changes with time - manual question)
 a1_lines = [
     '=== Assignment 1: undamped ===',
     f'Mean omega_0 (rad/s): {mean_w0:.4f}',
@@ -153,7 +149,6 @@ for r, dt_run in enumerate(delta_ts, start=1):
     a1_lines.append(f'Run {r}: ' + ', '.join(f'{d:.2f}' for d in dt_run))
 write_results(out_a1, a1_lines)
 
-# Assignment 2: damping factor from the semilog slope (mean of 6 runs +/- standard error)
 a2_lines = [
     '=== Assignment 2: damped ===',
     f'Mean gamma (1/s): {mean_gamma:.4f}',
@@ -162,11 +157,6 @@ a2_lines = [
 ]
 write_results(out_a2, a2_lines)
 
-# Assignment 3:
-#  3d - resonance frequency from the amplitude graph (mean omega_d of runs with A > 6 rad)
-#  3e - resonance frequency from the phase graph (line through pi/4 < phi < 3pi/4 crosses pi/2)
-#  3g - damping factor from the slope of that phase line (gamma = 1/slope)
-#  plus a table of all runs
 a3_lines = [
     '=== Assignment 3: driven ===',
     f'Runs on top of the peak (A > 6 rad): {np.sum(top)}',
@@ -186,21 +176,6 @@ write_results(out_a3, a3_lines)
 # PLOTS
 # =============================================================================
 
-plt.rcParams.update({
-    'figure.figsize': (5.5, 4.5),
-    'font.size': 12,
-    'axes.labelsize': 12,
-    'legend.fontsize': 10,
-    'legend.frameon': False,
-    'lines.linewidth': 1.5,
-    'lines.markersize': 5,
-    'axes.grid': True,
-    'grid.alpha': 0.3,
-    'axes.spines.top': False,
-    'axes.spines.right': False,
-    'savefig.dpi': 300,
-    'savefig.bbox': 'tight',
-})
 BLUE, ORANGE = '#0072B2', '#D55E00'
 
 
