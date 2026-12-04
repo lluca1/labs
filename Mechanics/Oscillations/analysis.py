@@ -5,6 +5,10 @@ import matplotlib.pyplot as plt
 from scipy.signal import find_peaks
 from scipy.stats import linregress
 
+script_dir = os.path.dirname(os.path.abspath(__file__))
+data_dir = os.path.join(script_dir, 'data')
+output_dir = os.path.join(script_dir, 'output')
+
 # =============================================================================
 # CALCULATIONS
 # =============================================================================
@@ -13,7 +17,7 @@ from scipy.stats import linregress
 
 # FINDING OMEGA
 
-undamped_runs = pd.read_csv('data/undamped_natural_freq_py.csv', sep=';', decimal=',')
+undamped_runs = pd.read_csv(os.path.join(data_dir, 'undamped_natural_freq_py.csv'), sep=';', decimal=',')
 undamped_omegas = []
 delta_ts = []
 for r in range(1, 7):
@@ -36,7 +40,7 @@ sderror_w0 = np.std(undamped_omegas, ddof=1) / np.sqrt(6)
 
 # SECOND ASSIGNMENT - DAMPED OSCILLATIONS
 
-damped_runs = pd.read_csv('data/damped_natural_freq_py.csv', sep=';', decimal=',')
+damped_runs = pd.read_csv(os.path.join(data_dir, 'damped_natural_freq_py.csv'), sep=';', decimal=',')
 damped_gammas = []
 for r in range(1, 7):
     run = damped_runs[[f't_{r}', f'theta1_{r}']].dropna()
@@ -60,7 +64,7 @@ sderror_gamma = np.std(damped_gammas, ddof=1) / np.sqrt(6)
 
 # SAMPLE RUN (for the example plot at the end)
 run_number = 40
-driven_runs = pd.read_csv('data/driven_freq_combined_py.csv', sep=';', decimal=',')
+driven_runs = pd.read_csv(os.path.join(data_dir, 'driven_freq_combined_py.csv'), sep=';', decimal=',')
 sample_run = driven_runs[[f't_{run_number}', f'theta1_{run_number}', f'theta2_{run_number}']].dropna()
 
 # CALCULATING FINAL VALUES
@@ -149,9 +153,9 @@ print("Half-width level A_max/sqrt(2) (rad):", np.max(amps) / np.sqrt(2))
 # =============================================================================
 
 # one output folder per assignment, same layout as output.py
-out_a1 = os.path.join('output', 'assignment_1_undamped')
-out_a2 = os.path.join('output', 'assignment_2_damped')
-out_a3 = os.path.join('output', 'assignment_3_driven')
+out_a1 = os.path.join(output_dir, 'assignment_1_undamped')
+out_a2 = os.path.join(output_dir, 'assignment_2_damped')
+out_a3 = os.path.join(output_dir, 'assignment_3_driven')
 for folder in (out_a1, out_a2, out_a3):
     os.makedirs(folder, exist_ok=True)
 
