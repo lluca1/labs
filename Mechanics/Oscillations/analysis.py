@@ -92,10 +92,10 @@ for r in range(1, 52):
     amp_sd = np.std((theta1_steady[th1_peaks[:n]] - theta1_steady[th1_nadirs[:n]]) / 2, ddof=1)
     amp_sds.append(amp_sd)
 
-    X = np.column_stack([np.cos(omega_d * t_steady), np.sin(omega_d * t_steady), np.ones_like(t_steady)])
-    c1 = np.linalg.lstsq(X, theta1_steady, rcond=None)[0]
-    c2 = np.linalg.lstsq(X, theta2_steady, rcond=None)[0]
-    phi = (np.arctan2(c1[1], c1[0]) - np.arctan2(c2[1], c2[0])) % (2 * np.pi)
+    t1 = t_steady[th1_peaks]
+    t2 = t_steady[th2_peaks]
+    dt = (t1[0] - t2[0]) % (2 * np.pi / omega_d)
+    phi = (dt * omega_d) % (2 * np.pi)
 
     omega_ds.append(omega_d)
     amps.append(amp)
