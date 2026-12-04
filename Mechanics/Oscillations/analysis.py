@@ -113,6 +113,9 @@ mid = (phases > np.pi/4) & (phases < 3*np.pi/4)
 phase_fit = linregress(omega_ds[mid], phases[mid])
 w_res_phase = (np.pi/2 - phase_fit.intercept) / phase_fit.slope
 
+gamma_phase = 1 / phase_fit.slope
+gamma_phase_err = phase_fit.stderr / phase_fit.slope**2
+
 
 # =============================================================================
 # OUTPUT FOLDERS
@@ -162,7 +165,7 @@ write_results(out_a2, a2_lines)
 # Assignment 3:
 #  3d - resonance frequency from the amplitude graph (mean omega_d of runs with A > 6 rad)
 #  3e - resonance frequency from the phase graph (line through pi/4 < phi < 3pi/4 crosses pi/2)
-#  3g - level A_max/sqrt(2) at which to read the peak width (gamma = width / 2)
+#  3g - damping factor from the slope of that phase line (gamma = 1/slope)
 #  plus a table of all runs
 a3_lines = [
     '=== Assignment 3: driven ===',
@@ -170,7 +173,7 @@ a3_lines = [
     f'omega_res from amplitude (rad/s): {w_res_amp:.4f} +/- {w_res_amp_err:.4f}',
     f'Runs used for phase line: {np.sum(mid)}',
     f'omega_res from phase (rad/s): {w_res_phase:.4f}',
-    f'Half-width level A_max/sqrt(2) (rad): {np.max(amps) / np.sqrt(2):.3f}',
+    f'gamma from phase slope (1/s): {gamma_phase:.4f} +/- {gamma_phase_err:.4f}',
     '',
     'run | omega_d (rad/s) | A (rad) | sd A (rad) | phi (rad)',
 ]
@@ -243,21 +246,22 @@ plt.ylabel('angle (rad)')
 plt.legend(loc='lower left', ncol=3, bbox_to_anchor=(0, 1.0))
 save(out_a3, 'driven_sample_run40')
 
-# Fig. 4 - Assignment 3c/3d/3g: amplitude vs driving frequency, with error bars.
-# Dashed line at A_max/sqrt(2): its two crossings give the peak width = 2*gamma.
+# Fig. 4 - Assignment 3c/3d: amplitude vs driving frequency, with error bars.
 plt.figure()
 plt.errorbar(omega_ds, amps, yerr=amp_sds, fmt='o', color=BLUE, elinewidth=0.8, capsize=2, label='measurements')
-plt.axhline(np.max(amps) / np.sqrt(2), color='k', linestyle='--', linewidth=1, label=r'$A_{\mathrm{max}}/\sqrt{2}$')
 plt.ylim(0, None)
 plt.xlabel(r'$\omega_d$ (rad/s)')
 plt.ylabel(r'$A$ (rad)')
 plt.legend(loc='upper left')
 save(out_a3, 'driven_amplitude_vs_omega')
 
-# Fig. 5 - Assignment 3c/3e: phase lag vs driving frequency.
-# Dashed line at pi/2: where the points cross it is the resonance frequency.
+# Fig. 5 - Assignment 3c/3e/3g: phase lag vs driving frequency.
+# Straight line = fit through pi/4 < phi < 3pi/4; where it crosses pi/2 is the
+# resonance frequency (3e), and its slope gives gamma (3g).
 plt.figure()
 plt.plot(omega_ds, phases, 'o', color=BLUE, label='measurements')
+w_line = np.linspace(omega_ds[mid].min(), omega_ds[mid].max(), 50)
+plt.plot(w_line, phase_fit.intercept + phase_fit.slope * w_line, '-', color=ORANGE, label='linear fit')
 plt.axhline(np.pi / 2, color='k', linestyle='--', linewidth=1, label=r'$\varphi = \pi/2$')
 plt.yticks([0, np.pi/4, np.pi/2, 3*np.pi/4, np.pi], ['0', r'$\pi/4$', r'$\pi/2$', r'$3\pi/4$', r'$\pi$'])
 plt.ylim(0, 3.5)
