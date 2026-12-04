@@ -10,12 +10,14 @@ from scipy.stats import linregress
 
 undamped_runs = pd.read_csv('data/undamped_natural_freq_py.csv', sep=';', decimal=',')
 undamped_omegas = []
+delta_ts = []
 for r in range(1, 7):
     run = undamped_runs[[f't_{r}', f'theta1_{r}']].dropna()
     t = run[f't_{r}'].to_numpy()
     theta = run[f'theta1_{r}'].to_numpy()
     peaks, _ = find_peaks(theta, prominence=0.1)
     delta_t = np.diff(t[peaks])
+    delta_ts.append(delta_t)
     mean_t = np.mean(delta_t)
     omega = 2 * np.pi / mean_t
     undamped_omegas.append(omega)
@@ -28,8 +30,10 @@ for r in range(1, 7):
         plt.grid(True)
         plt.show()
 
-print("Mean omega:", np.mean(undamped_omegas))
-print("Standard deviation in omega:", np.std(undamped_omegas, ddof=1))
+mean_w0 = np.mean(undamped_omegas)
+print("Mean omega:", mean_w0)
+sderror_w0 = np.std(undamped_omegas, ddof=1) / np.sqrt(6)
+print("Standard deviation error in omega:", sderror_w0)
 
 # SECOND ASSIGNMENT - DAMPED OSCILLATIONS
 
@@ -54,8 +58,10 @@ for r in range(1, 7):
         plt.grid(True)
         plt.show()
 
-print("Mean gamma:", np.mean(damped_gammas))
-print("Standard deviation in gamma:", np.std(damped_gammas, ddof=1))
+mean_gamma = np.mean(damped_gammas)
+print("Mean gamma:", mean_gamma)
+sderror_gamma = np.std(damped_gammas, ddof=1) / np.sqrt(6)
+print("Standard deviation in gamma:", sderror_gamma)
 
 # THIRD ASSIGNMENT - DRIVEN OSCILLATIONS
 
@@ -76,6 +82,7 @@ sample_run = driven_runs[[f't_{run_number}', f'theta1_{run_number}', f'theta2_{r
 # CALCULATING FINAL VALUES
 omega_ds = []
 amps = []
+amp_sds = []
 phases = []
 for r in range(1, 52):
     run = driven_runs[[f't_{r}', f'theta1_{r}', f'theta2_{r}']].dropna()
@@ -93,19 +100,30 @@ for r in range(1, 52):
     th1_peaks, _ = find_peaks(theta1_steady, prominence=0.3)
     th1_nadirs, _ = find_peaks(-theta1_steady, prominence=0.3)
     amp = (np.mean(theta1_steady[th1_peaks]) - np.mean(theta1_steady[th1_nadirs])) / 2
+    n = min(len(th1_peaks), len(th1_nadirs))
+    amp_sd = np.std((theta1_steady[th1_peaks[:n]] - theta1_steady[th1_nadirs[:n]]) / 2, ddof=1)
+    amp_sds.append(amp_sd)
 
-    t1 = t_steady[th1_peaks]
-    t2 = t_steady[th2_peaks]
-
-    # calculate phase for first because it probably settled.
-    # first peak diff modulo one driving period to match cycle
-    dt = (t1[0] - t2[0]) % (2 * np.pi / omega_d)
-    # convert dt to radians
-    phi = (dt * omega_d) % (2 * np.pi)
+    X = np.column_stack([np.cos(omega_d * t_steady), np.sin(omega_d * t_steady), np.ones_like(t_steady)])
+    c1 = np.linalg.lstsq(X, theta1_steady, rcond=None)[0]
+    c2 = np.linalg.lstsq(X, theta2_steady, rcond=None)[0]
+    phi = (np.arctan2(c1[1], c1[0]) - np.arctan2(c2[1], c2[0])) % (2 * np.pi)
 
     omega_ds.append(omega_d)
     amps.append(amp)
     phases.append(phi)
+omega_ds = np.array(omega_ds)
+amps = np.array(amps)
+amp_sds = np.array(amp_sds)
+phases = np.array(phases)
+
+top = amps > 6
+w_res_amp = np.mean(omega_ds[top])
+w_res_amp_err = np.std(omega_ds[top], ddof=1) / np.sqrt(np.sum(top))
+
+mid = (phases > np.pi/4) & (phases < 3*np.pi/4)
+phase_fit = linregress(omega_ds[mid], phases[mid])
+w_res_phase = (np.pi/2 - phase_fit.intercept) / phase_fit.slope
 
 plt.figure(figsize=(10, 5))
 plt.plot(omega_ds, amps, 'bo')
