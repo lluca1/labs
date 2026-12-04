@@ -1,8 +1,13 @@
+import os
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.signal import find_peaks
 from scipy.stats import linregress
+
+# =============================================================================
+# CALCULATIONS
+# =============================================================================
 
 # FIRST ASSIGNMENT - UNDAMPED OSCILLATIONS
 
@@ -22,18 +27,12 @@ for r in range(1, 7):
     omega = 2 * np.pi / mean_t
     undamped_omegas.append(omega)
 
-    # SHOWING LINEAR DAMPING
-    if r == 8:
-        plt.figure(figsize=(10, 5))
-        plt.plot(run[f't_{r}'], run[f'theta1_{r}'], 'b-')
-        plt.plot(t[peaks], theta[peaks], 'ro-')
-        plt.grid(True)
-        plt.show()
+    # keep run 1 for the example plot at the end
+    if r == 1:
+        undamped_t1, undamped_theta1, undamped_peaks1 = t, theta, peaks
 
 mean_w0 = np.mean(undamped_omegas)
-print("Mean omega:", mean_w0)
 sderror_w0 = np.std(undamped_omegas, ddof=1) / np.sqrt(6)
-print("Standard deviation error in omega:", sderror_w0)
 
 # SECOND ASSIGNMENT - DAMPED OSCILLATIONS
 
@@ -50,34 +49,19 @@ for r in range(1, 7):
     damped_gammas.append(gamma)
     fit_line = res.slope * t[peaks] + res.intercept
 
-    # (SUPPOSEDLY) SHOWING EXPONENTIAL DAMPING - SEMILOG PLOT, SHOULD BE LINEAR
-    if r == 8:
-        plt.figure(figsize=(10, 5))
-        plt.plot(t[peaks], ln_theta_peaks, 'bo')
-        plt.plot(t[peaks], fit_line, 'r--')
-        plt.grid(True)
-        plt.show()
+    # keep run 1 for the semilog plot at the end
+    if r == 1:
+        damped_tpeaks1, damped_lnpeaks1, damped_fit1 = t[peaks], ln_theta_peaks, fit_line
 
 mean_gamma = np.mean(damped_gammas)
-print("Mean gamma:", mean_gamma)
 sderror_gamma = np.std(damped_gammas, ddof=1) / np.sqrt(6)
-print("Standard deviation in gamma:", sderror_gamma)
 
 # THIRD ASSIGNMENT - DRIVEN OSCILLATIONS
 
-# PLOT ANY RUN
-
+# SAMPLE RUN (for the example plot at the end)
 run_number = 40
 driven_runs = pd.read_csv('data/driven_freq_combined_py.csv', sep=';', decimal=',')
 sample_run = driven_runs[[f't_{run_number}', f'theta1_{run_number}', f'theta2_{run_number}']].dropna()
-
-# plt.figure(figsize=(10, 5))
-# plt.plot(sample_run[f't_{run_number}'], sample_run[f'theta1_{run_number}'], 'r-', label='theta1')
-# plt.plot(sample_run[f't_{run_number}'], sample_run[f'theta2_{run_number}'], 'b-', label='theta2')
-# plt.axvline(8, color='k', linestyle='--')
-# plt.grid(True)
-# plt.legend()
-# plt.show()
 
 # CALCULATING FINAL VALUES
 omega_ds = []
@@ -125,16 +109,134 @@ mid = (phases > np.pi/4) & (phases < 3*np.pi/4)
 phase_fit = linregress(omega_ds[mid], phases[mid])
 w_res_phase = (np.pi/2 - phase_fit.intercept) / phase_fit.slope
 
-plt.figure(figsize=(10, 5))
-plt.plot(omega_ds, amps, 'bo')
-plt.xlabel('omega_d')
-plt.ylabel('A')
-plt.grid(True)
-plt.show()
 
-plt.figure(figsize=(10, 5))
-plt.plot(omega_ds, phases, 'bo')
-plt.xlabel('omega_d')
-plt.ylabel('phi')
-plt.grid(True)
-plt.show()
+# =============================================================================
+# PRINTED RESULTS
+# =============================================================================
+
+# Assignment 1: natural frequency (mean of 6 runs +/- standard error)
+print("=== Assignment 1: undamped ===")
+print("Mean omega_0 (rad/s):", mean_w0)
+print("Standard error in omega_0 (rad/s):", sderror_w0)
+
+# Assignment 1: period between successive peaks, per run.
+# Shows whether the frequency changes with time (manual question).
+for r, dt_run in enumerate(delta_ts, start=1):
+    print(f"Run {r} periods (s):", np.round(dt_run, 3))
+
+# Assignment 2: damping factor from the semilog slope (mean of 6 runs +/- standard error)
+print("\n=== Assignment 2: damped ===")
+print("Mean gamma (1/s):", mean_gamma)
+print("Standard error in gamma (1/s):", sderror_gamma)
+
+# Assignment 3d: resonance frequency from the amplitude graph
+# (mean omega_d of the runs on the flat top of the peak, A > 6 rad)
+print("\n=== Assignment 3: driven ===")
+print("Runs on top of the peak:", np.sum(top))
+print("omega_res from amplitude (rad/s):", w_res_amp, "+/-", w_res_amp_err)
+
+# Assignment 3e: resonance frequency from the phase graph
+# (where the straight line through pi/4 < phi < 3pi/4 crosses phi = pi/2)
+print("Runs used for phase line:", np.sum(mid))
+print("omega_res from phase (rad/s):", w_res_phase)
+
+# Assignment 3g: level at which to read the peak width (gamma = width / 2)
+print("Half-width level A_max/sqrt(2) (rad):", np.max(amps) / np.sqrt(2))
+
+
+# =============================================================================
+# PLOTS (saved, not shown)
+# =============================================================================
+
+# one output folder per assignment, same layout as output.py
+out_a1 = os.path.join('output', 'assignment_1_undamped')
+out_a2 = os.path.join('output', 'assignment_2_damped')
+out_a3 = os.path.join('output', 'assignment_3_driven')
+for folder in (out_a1, out_a2, out_a3):
+    os.makedirs(folder, exist_ok=True)
+
+# report style: near-square figures, readable fonts, light grid,
+# colour-blind-safe colours, no titles (the caption goes in the report)
+plt.rcParams.update({
+    'figure.figsize': (5.5, 4.5),
+    'font.size': 12,
+    'axes.labelsize': 12,
+    'legend.fontsize': 10,
+    'legend.frameon': False,
+    'lines.linewidth': 1.5,
+    'lines.markersize': 5,
+    'axes.grid': True,
+    'grid.alpha': 0.3,
+    'axes.spines.top': False,
+    'axes.spines.right': False,
+    'savefig.dpi': 300,
+    'savefig.bbox': 'tight',
+})
+BLUE, ORANGE = '#0072B2', '#D55E00'
+
+
+def save(folder, name):
+    """Save the current figure as PNG (for Word) and PDF (vector, for LaTeX), then close it."""
+    base = os.path.join(folder, name)
+    plt.savefig(base + '.png')
+    plt.savefig(base + '.pdf')
+    plt.close()
+
+
+# Fig. 1 - Assignment 1: run 1 without magnet, with its peaks marked.
+# The peaks lie on a straight line -> linear (dry friction) damping.
+plt.figure()
+plt.plot(undamped_t1, undamped_theta1, '-', color=BLUE, label=r'$\theta_1$')
+plt.plot(undamped_t1[undamped_peaks1], undamped_theta1[undamped_peaks1], 'o', color=ORANGE, label='peaks')
+plt.axhline(0, color='k', linewidth=0.8)
+plt.xlim(0, None)
+plt.xlabel(r'$t$ (s)')
+plt.ylabel(r'$\theta_1$ (rad)')
+plt.legend(loc='upper right')
+save(out_a1, 'undamped_run1_peaks')
+
+# Fig. 2 - Assignment 2: semilog plot of the peaks of run 1 with the linear fit.
+# Slope = -gamma.
+plt.figure()
+plt.plot(damped_tpeaks1, damped_lnpeaks1, 'o', color=BLUE, label='peaks')
+plt.plot(damped_tpeaks1, damped_fit1, '--', color=ORANGE, label='linear fit')
+plt.xlim(0, None)
+plt.xlabel(r'$t$ (s)')
+plt.ylabel(r'$\ln(\theta_{\mathrm{peak}}\,/\,1\,\mathrm{rad})$')
+plt.legend(loc='upper right')
+save(out_a2, 'damped_run1_semilog')
+
+# Fig. 3 - Assignment 3: sample driven run (run 40), oscillator and drive.
+# Dashed line = start of the steady-state part used in the analysis (t = 10 s).
+plt.figure()
+plt.plot(sample_run[f't_{run_number}'], sample_run[f'theta1_{run_number}'], '-', color=BLUE, label=r'$\theta_1$ (disc)')
+plt.plot(sample_run[f't_{run_number}'], sample_run[f'theta2_{run_number}'], '-', color=ORANGE, label=r'$\theta_2$ (drive)')
+plt.axvline(10, color='k', linestyle='--', linewidth=1, label='steady-state cutoff')
+plt.xlim(0, None)
+plt.xlabel(r'$t$ (s)')
+plt.ylabel('angle (rad)')
+plt.legend(loc='lower left', ncol=3, bbox_to_anchor=(0, 1.0))
+save(out_a3, 'driven_sample_run40')
+
+# Fig. 4 - Assignment 3c/3d/3g: amplitude vs driving frequency, with error bars.
+# Dashed line at A_max/sqrt(2): its two crossings give the peak width = 2*gamma.
+plt.figure()
+plt.errorbar(omega_ds, amps, yerr=amp_sds, fmt='o', color=BLUE, elinewidth=0.8, capsize=2, label='measurements')
+plt.axhline(np.max(amps) / np.sqrt(2), color='k', linestyle='--', linewidth=1, label=r'$A_{\mathrm{max}}/\sqrt{2}$')
+plt.ylim(0, None)
+plt.xlabel(r'$\omega_d$ (rad/s)')
+plt.ylabel(r'$A$ (rad)')
+plt.legend(loc='upper left')
+save(out_a3, 'driven_amplitude_vs_omega')
+
+# Fig. 5 - Assignment 3c/3e: phase lag vs driving frequency.
+# Dashed line at pi/2: where the points cross it is the resonance frequency.
+plt.figure()
+plt.plot(omega_ds, phases, 'o', color=BLUE, label='measurements')
+plt.axhline(np.pi / 2, color='k', linestyle='--', linewidth=1, label=r'$\varphi = \pi/2$')
+plt.yticks([0, np.pi/4, np.pi/2, 3*np.pi/4, np.pi], ['0', r'$\pi/4$', r'$\pi/2$', r'$3\pi/4$', r'$\pi$'])
+plt.ylim(0, 3.5)
+plt.xlabel(r'$\omega_d$ (rad/s)')
+plt.ylabel(r'$\varphi$ (rad)')
+plt.legend(loc='upper left')
+save(out_a3, 'driven_phase_vs_omega')
