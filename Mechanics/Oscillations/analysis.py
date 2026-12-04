@@ -5,6 +5,8 @@ import matplotlib.pyplot as plt
 from scipy.signal import find_peaks
 from scipy.stats import linregress
 
+# all paths relative to the folder this script is in,
+# so it works no matter which folder you run it from
 script_dir = os.path.dirname(os.path.abspath(__file__))
 data_dir = os.path.join(script_dir, 'data')
 output_dir = os.path.join(script_dir, 'output')
@@ -115,49 +117,73 @@ w_res_phase = (np.pi/2 - phase_fit.intercept) / phase_fit.slope
 
 
 # =============================================================================
-# PRINTED RESULTS
+# OUTPUT FOLDERS (one per assignment, same layout as output.py)
 # =============================================================================
 
-# Assignment 1: natural frequency (mean of 6 runs +/- standard error)
-print("=== Assignment 1: undamped ===")
-print("Mean omega_0 (rad/s):", mean_w0)
-print("Standard error in omega_0 (rad/s):", sderror_w0)
-
-# Assignment 1: period between successive peaks, per run.
-# Shows whether the frequency changes with time (manual question).
-for r, dt_run in enumerate(delta_ts, start=1):
-    print(f"Run {r} periods (s):", np.round(dt_run, 3))
-
-# Assignment 2: damping factor from the semilog slope (mean of 6 runs +/- standard error)
-print("\n=== Assignment 2: damped ===")
-print("Mean gamma (1/s):", mean_gamma)
-print("Standard error in gamma (1/s):", sderror_gamma)
-
-# Assignment 3d: resonance frequency from the amplitude graph
-# (mean omega_d of the runs on the flat top of the peak, A > 6 rad)
-print("\n=== Assignment 3: driven ===")
-print("Runs on top of the peak:", np.sum(top))
-print("omega_res from amplitude (rad/s):", w_res_amp, "+/-", w_res_amp_err)
-
-# Assignment 3e: resonance frequency from the phase graph
-# (where the straight line through pi/4 < phi < 3pi/4 crosses phi = pi/2)
-print("Runs used for phase line:", np.sum(mid))
-print("omega_res from phase (rad/s):", w_res_phase)
-
-# Assignment 3g: level at which to read the peak width (gamma = width / 2)
-print("Half-width level A_max/sqrt(2) (rad):", np.max(amps) / np.sqrt(2))
-
-
-# =============================================================================
-# PLOTS (saved, not shown)
-# =============================================================================
-
-# one output folder per assignment, same layout as output.py
 out_a1 = os.path.join(output_dir, 'assignment_1_undamped')
 out_a2 = os.path.join(output_dir, 'assignment_2_damped')
 out_a3 = os.path.join(output_dir, 'assignment_3_driven')
 for folder in (out_a1, out_a2, out_a3):
     os.makedirs(folder, exist_ok=True)
+
+
+def write_results(folder, lines):
+    """Write a list of text lines to report_results.txt in the given folder."""
+    with open(os.path.join(folder, 'report_results.txt'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+
+
+# =============================================================================
+# RESULTS SAVED TO TEXT FILES
+# =============================================================================
+
+# Assignment 1: natural frequency (mean of 6 runs +/- standard error),
+# and the period between successive peaks per run
+# (shows whether the frequency changes with time - manual question)
+a1_lines = [
+    '=== Assignment 1: undamped ===',
+    f'Mean omega_0 (rad/s): {mean_w0:.4f}',
+    f'Standard error in omega_0 (rad/s): {sderror_w0:.4f}',
+    'Per-run omega (rad/s): ' + ', '.join(f'{w:.3f}' for w in undamped_omegas),
+    '',
+    'Periods between successive peaks (s):',
+]
+for r, dt_run in enumerate(delta_ts, start=1):
+    a1_lines.append(f'Run {r}: ' + ', '.join(f'{d:.2f}' for d in dt_run))
+write_results(out_a1, a1_lines)
+
+# Assignment 2: damping factor from the semilog slope (mean of 6 runs +/- standard error)
+a2_lines = [
+    '=== Assignment 2: damped ===',
+    f'Mean gamma (1/s): {mean_gamma:.4f}',
+    f'Standard error in gamma (1/s): {sderror_gamma:.4f}',
+    'Per-run gamma (1/s): ' + ', '.join(f'{g:.3f}' for g in damped_gammas),
+]
+write_results(out_a2, a2_lines)
+
+# Assignment 3:
+#  3d - resonance frequency from the amplitude graph (mean omega_d of runs with A > 6 rad)
+#  3e - resonance frequency from the phase graph (line through pi/4 < phi < 3pi/4 crosses pi/2)
+#  3g - level A_max/sqrt(2) at which to read the peak width (gamma = width / 2)
+#  plus a table of all runs
+a3_lines = [
+    '=== Assignment 3: driven ===',
+    f'Runs on top of the peak (A > 6 rad): {np.sum(top)}',
+    f'omega_res from amplitude (rad/s): {w_res_amp:.4f} +/- {w_res_amp_err:.4f}',
+    f'Runs used for phase line: {np.sum(mid)}',
+    f'omega_res from phase (rad/s): {w_res_phase:.4f}',
+    f'Half-width level A_max/sqrt(2) (rad): {np.max(amps) / np.sqrt(2):.3f}',
+    '',
+    'run | omega_d (rad/s) | A (rad) | sd A (rad) | phi (rad)',
+]
+for r in range(len(omega_ds)):
+    a3_lines.append(f'{r + 1:3d} | {omega_ds[r]:15.3f} | {amps[r]:7.3f} | {amp_sds[r]:10.3f} | {phases[r]:9.3f}')
+write_results(out_a3, a3_lines)
+
+
+# =============================================================================
+# PLOTS (saved, not shown)
+# =============================================================================
 
 # report style: near-square figures, readable fonts, light grid,
 # colour-blind-safe colours, no titles (the caption goes in the report)
