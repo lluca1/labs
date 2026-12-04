@@ -5,8 +5,6 @@ import matplotlib.pyplot as plt
 from scipy.signal import find_peaks
 from scipy.stats import linregress
 
-# all paths relative to the folder this script is in,
-# so it works no matter which folder you run it from
 script_dir = os.path.dirname(os.path.abspath(__file__))
 data_dir = os.path.join(script_dir, 'data')
 output_dir = os.path.join(script_dir, 'output')
@@ -117,7 +115,7 @@ w_res_phase = (np.pi/2 - phase_fit.intercept) / phase_fit.slope
 
 
 # =============================================================================
-# OUTPUT FOLDERS (one per assignment, same layout as output.py)
+# OUTPUT FOLDERS
 # =============================================================================
 
 out_a1 = os.path.join(output_dir, 'assignment_1_undamped')
@@ -182,11 +180,9 @@ write_results(out_a3, a3_lines)
 
 
 # =============================================================================
-# PLOTS (saved, not shown)
+# PLOTS
 # =============================================================================
 
-# report style: near-square figures, readable fonts, light grid,
-# colour-blind-safe colours, no titles (the caption goes in the report)
 plt.rcParams.update({
     'figure.figsize': (5.5, 4.5),
     'font.size': 12,
@@ -206,7 +202,6 @@ BLUE, ORANGE = '#0072B2', '#D55E00'
 
 
 def save(folder, name):
-    """Save the current figure as PNG (for Word) and PDF (vector, for LaTeX), then close it."""
     base = os.path.join(folder, name)
     plt.savefig(base + '.png')
     plt.savefig(base + '.pdf')
